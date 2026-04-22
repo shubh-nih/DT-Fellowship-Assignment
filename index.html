@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Reflection Tree</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0d1a; --card: #13132a; --border: #2a2a4a;
+    --accent: #7c83fd; --accent2: #e94560; --text: #e0e0f0;
+    --muted: #8080a0; --green: #40916c; --purple: #533483;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Georgia', serif;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; }
+  #app { width: 100%; max-width: 640px; }
+  #header { text-align: center; margin-bottom: 32px; }
+  #header h1 { font-size: 1.1rem; letter-spacing: 0.2em; color: var(--muted);
+    text-transform: uppercase; font-weight: normal; }
+  #header .moon { font-size: 2rem; display: block; margin-bottom: 8px; }
+  #card { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 36px 32px; min-height: 300px; position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  #axis-bar { display: flex; gap: 8px; margin-bottom: 24px; }
+  .axis-pip { flex: 1; height: 3px; border-radius: 2px; background: var(--border); transition: background 0.4s; }
+  .axis-pip.active { background: var(--accent); }
+  .axis-pip.done { background: var(--green); }
+  #node-type-badge { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 16px; }
+  #node-text { font-size: 1.15rem; line-height: 1.8; color: var(--text); margin-bottom: 28px;
+    white-space: pre-wrap; }
+  #node-text .highlight { color: var(--accent); font-style: italic; }
+  #options { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn { background: transparent; border: 1px solid var(--border); color: var(--text);
+    padding: 14px 18px; border-radius: 10px; font-size: 0.95rem; font-family: 'Georgia', serif;
+    cursor: pointer; text-align: left; transition: all 0.2s; line-height: 1.5; }
+  .opt-btn:hover { border-color: var(--accent); background: rgba(124,131,253,0.08);
+    color: var(--accent); }
+  .opt-btn.selected { border-color: var(--accent); background: rgba(124,131,253,0.15);
+    color: var(--accent); }
+  #continue-btn { display: none; margin-top: 24px; background: var(--accent);
+    color: #fff; border: none; padding: 14px 28px; border-radius: 10px;
+    font-size: 1rem; font-family: 'Georgia', serif; cursor: pointer;
+    width: 100%; transition: opacity 0.2s; }
+  #continue-btn:hover { opacity: 0.85; }
+  #progress-text { font-size: 0.72rem; color: var(--muted); text-align: right;
+    margin-top: 16px; letter-spacing: 0.05em; }
+  /* Summary */
+  #summary-section { display: none; }
+  .summary-axis { background: rgba(124,131,253,0.06); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px; margin-bottom: 14px; }
+  .summary-axis h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--muted); margin-bottom: 8px; }
+  .summary-axis p { font-size: 0.95rem; line-height: 1.7; }
+  .summary-axis .dominant { color: var(--accent); font-weight: bold; }
+  .questions-tomorrow { background: rgba(64,145,108,0.08); border: 1px solid var(--green);
+    border-radius: 10px; padding: 18px; margin-top: 14px; }
+  .questions-tomorrow h3 { font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--green); margin-bottom: 12px; }
+  .questions-tomorrow li { font-size: 0.95rem; line-height: 1.7; margin-left: 18px;
+    margin-bottom: 6px; color: var(--text); }
+  /* Fade */
+  .fade-in { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  /* End screen */
+  #end-screen { display: none; text-align: center; padding: 20px 0; }
+  #end-screen .checkmark { font-size: 3rem; margin-bottom: 16px; }
+  #end-screen p { color: var(--muted); font-size: 1rem; line-height: 1.8; }
+  #restart-btn { margin-top: 20px; background: transparent; border: 1px solid var(--border);
+    color: var(--muted); padding: 10px 24px; border-radius: 8px; font-family: 'Georgia', serif;
+    cursor: pointer; font-size: 0.9rem; }
+  #restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <span class="moon">🌙</span>
+    <h1>Daily Reflection Tree</h1>
+  </div>
+  <div id="card">
+    <div id="axis-bar">
+      <div class="axis-pip" id="pip0"></div>
+      <div class="axis-pip" id="pip1"></div>
+      <div class="axis-pip" id="pip2"></div>
+    </div>
+    <div id="node-type-badge"></div>
+    <div id="node-text"></div>
+    <div id="options"></div>
+    <button id="continue-btn">Continue</button>
+    <div id="summary-section"></div>
+    <div id="end-screen">
+      <div class="checkmark">✓</div>
+      <p>Good night.<br>Tomorrow is another chance.<br>See you then.</p>
+      <button id="restart-btn">Start again</button>
+    </div>
+    <div id="progress-text"></div>
+  </div>
+</div>
+
+<script>
+// ─── TREE DATA ────────────────────────────────────────────────────────────────
+const TREE = [
+  { id:"START", type:"start", text:"Good evening. You made it through another day.\n\nBefore you close the chapter on today, let's spend a few minutes with it. No performance review — just honest reflection.", target:"A1_OPEN" },
+
+  // AXIS 1
+  { id:"A1_OPEN", type:"question", axis:1, text:"Let's start simply. If today were a weather report, what would it be?",
+    options:["Sunny — things flowed well","Cloudy — some friction, mostly fine","Stormy — rough from the start","Unpredictable — could've gone either way"] },
+  { id:"A1_D0", type:"decision", rules:[
+    { match:["Sunny — things flowed well","Cloudy — some friction, mostly fine","Unpredictable — could've gone either way"], src:"A1_OPEN", target:"A1_Q1_HIGH" },
+    { match:["Stormy — rough from the start"], src:"A1_OPEN", target:"A1_Q1_LOW" }
+  ]},
+  { id:"A1_Q1_HIGH", type:"question", axis:1, text:'You described today as "{A1_OPEN}". When something went well, what was most responsible?',
+    options:["I planned ahead and it paid off","I adapted when things shifted","The team showed up for each other","Honestly, timing and luck helped"] },
+  { id:"A1_D1_HIGH", type:"decision", rules:[
+    { match:["I planned ahead and it paid off","I adapted when things shifted"], src:"A1_Q1_HIGH", target:"A1_Q2_INT" },
+    { match:["The team showed up for each other","Honestly, timing and luck helped"], src:"A1_Q1_HIGH", target:"A1_Q2_EXT" }
+  ]},
+  { id:"A1_Q1_LOW", type:"question", axis:1, text:'You said it felt "{A1_OPEN}". When things went sideways, what was your first instinct?',
+    options:["Figure out what I still had control over","Feel frustrated — this wasn't fair","Push through alone without asking for help","Wait for the situation to change on its own"] },
+  { id:"A1_D1_LOW", type:"decision", rules:[
+    { match:["Figure out what I still had control over"], src:"A1_Q1_LOW", target:"A1_Q2_INT" },
+    { match:["Feel frustrated — this wasn't fair","Push through alone without asking for help","Wait for the situation to change on its own"], src:"A1_Q1_LOW", target:"A1_Q2_EXT" }
+  ]},
+  { id:"A1_Q2_INT", type:"question", axis:1, text:"Think of one moment today where you made a deliberate choice — not just reacted. What kind of choice was it?",
+    options:["I chose how I communicated something difficult","I chose to keep going when I wanted to quit","I chose to ask for help instead of struggling alone","I chose to let something go rather than fight it"],
+    signal:"axis1:internal" },
+  { id:"A1_Q2_EXT", type:"question", axis:1, text:"Even in a day that felt out of control, there's usually one moment where you could have chosen differently. Looking back — was there one?",
+    options:["Yes — I could have spoken up but didn't","Yes — I could have asked for help but didn't","Maybe, but I'm not sure what I'd change","No — I genuinely had no real options"],
+    signal:"axis1:external" },
+  { id:"A1_D2_INT", type:"decision", rules:[{ match:["*"], src:"A1_Q2_INT", target:"A1_R_INT" }]},
+  { id:"A1_D3_EXT", type:"decision", rules:[
+    { match:["Yes — I could have spoken up but didn't","Yes — I could have asked for help but didn't","Maybe, but I'm not sure what I'd change"], src:"A1_Q2_EXT", target:"A1_R_EXT_AWARE" },
+    { match:["No — I genuinely had no real options"], src:"A1_Q2_EXT", target:"A1_R_EXT_STUCK" }
+  ]},
+  { id:"A1_R_INT", type:"reflection", axis:1, signal:"axis1:internal",
+    text:'You see your hand in today. That\'s not arrogance — it\'s agency.\n\nYou picked "{A1_Q2_INT}". That\'s a choice most people don\'t even notice they\'re making.\n\nNoticing it is the first step to making it more often.', target:"BRIDGE_1_2" },
+  { id:"A1_R_EXT_AWARE", type:"reflection", axis:1, signal:"axis1:external",
+    text:"You can see the choice that was available — even if you didn't take it.\n\nThat awareness is more valuable than it sounds. Most people don't look back at all.\n\nThe gap between noticing and acting is exactly where growth lives.", target:"BRIDGE_1_2" },
+  { id:"A1_R_EXT_STUCK", type:"reflection", axis:1, signal:"axis1:external",
+    text:'Some days really do corner you. That\'s honest.\n\nBut here\'s a small question to sit with: was there a moment — even tiny — where the outcome depended on your next five words?\n\nIf so, that\'s yours. You don\'t have to own everything. Just the things that were actually yours.', target:"BRIDGE_1_2" },
+  { id:"BRIDGE_1_2", type:"bridge",
+    text:"Now that we've looked at how you moved through the day — let's look at what you gave.\n\nAgency is about responding. Contribution is about initiating.", target:"A2_OPEN" },
+
+  // AXIS 2
+  { id:"A2_OPEN", type:"question", axis:2, text:"Think of your most significant interaction today — with a colleague, client, or team. How would you characterize your role in it?",
+    options:["I gave something — time, energy, or knowledge","I received something — support, credit, or resources","I showed up, but mostly played it safe","I needed more than I could offer today"] },
+  { id:"A2_D1", type:"decision", rules:[
+    { match:["I gave something — time, energy, or knowledge","I showed up, but mostly played it safe"], src:"A2_OPEN", target:"A2_Q1_CONT" },
+    { match:["I received something — support, credit, or resources","I needed more than I could offer today"], src:"A2_OPEN", target:"A2_Q1_ENT" }
+  ]},
+  { id:"A2_Q1_CONT", type:"question", axis:2, text:"You mentioned giving. What was the nature of that contribution?",
+    options:["I helped someone with something outside my job description","I taught or explained something so someone else could do it themselves","I did an unglamorous task nobody wanted","I gave feedback someone needed but might not have wanted"],
+    signal:"axis2:contribution" },
+  { id:"A2_Q1_ENT", type:"question", axis:2, text:"On a day where you needed more than you gave — what were you most aware of missing?",
+    options:["Recognition for work I'd already done","Resources or support I felt I deserved","Fair credit when things went well","Others stepping up so I didn't have to carry everything"],
+    signal:"axis2:entitlement" },
+  { id:"A2_Q2_CONT", type:"question", axis:2, text:"Did anyone notice what you contributed today?",
+    options:["Yes, and it felt good to be seen","Yes, but I didn't need the recognition — it just mattered to do it","No, and honestly that's fine","No, and I'm not going to lie — it bothered me a little"] },
+  { id:"A2_Q2_ENT", type:"question", axis:2, text:"Here's a harder question: was there a moment today where you could have contributed something — and chose not to?",
+    options:["Yes — I held back because I didn't feel it was appreciated","Yes — I was waiting to see what others did first","Maybe — I honestly didn't see the opportunity in the moment","No — I gave what I had"] },
+  { id:"A2_D2_CONT", type:"decision", rules:[
+    { match:["Yes, but I didn't need the recognition — it just mattered to do it","No, and honestly that's fine"], src:"A2_Q2_CONT", target:"A2_R_CONT_DEEP" },
+    { match:["Yes, and it felt good to be seen","No, and I'm not going to lie — it bothered me a little"], src:"A2_Q2_CONT", target:"A2_R_CONT_NOTICE" }
+  ]},
+  { id:"A2_D2_ENT", type:"decision", rules:[
+    { match:["Yes — I held back because I didn't feel it was appreciated","Yes — I was waiting to see what others did first"], src:"A2_Q2_ENT", target:"A2_R_ENT_AWARE" },
+    { match:["Maybe — I honestly didn't see the opportunity in the moment","No — I gave what I had"], src:"A2_Q2_ENT", target:"A2_R_ENT_HONEST" }
+  ]},
+  { id:"A2_R_CONT_DEEP", type:"reflection", axis:2, signal:"axis2:contribution",
+    text:'Giving without needing it seen — that\'s not martyrdom. That\'s maturity.\n\nYou chose "{A2_Q1_CONT}". When people contribute like that, teams quietly become safer, faster, and more human.\n\nMost of them never know why.', target:"BRIDGE_2_3" },
+  { id:"A2_R_CONT_NOTICE", type:"reflection", axis:2, signal:"axis2:contribution",
+    text:"It's human to want to be seen. You still gave — and that counts.\n\nThe question for tomorrow: what would it feel like to give something you know no one will notice?\n\nThat's where the real test is.", target:"BRIDGE_2_3" },
+  { id:"A2_R_ENT_AWARE", type:"reflection", axis:2, signal:"axis2:entitlement",
+    text:"You held back because the return felt uncertain. That's understandable — and also worth examining.\n\nEntitlement isn't greed; it's a ledger that's always open. The problem is, the ledger never balances.\n\nWhat would it look like to give once — fully — without checking the balance?", target:"BRIDGE_2_3" },
+  { id:"A2_R_ENT_HONEST", type:"reflection", axis:2, signal:"axis2:entitlement",
+    text:"A hard day that depletes you is real.\n\nBut notice the framing you used — what you were missing, what others weren't doing.\n\nTomorrow, try asking the inverse: what's the one thing I could add that nobody's asked for yet?", target:"BRIDGE_2_3" },
+  { id:"BRIDGE_2_3", type:"bridge",
+    text:"We've looked at how you moved and what you gave.\n\nNow let's zoom out — who else was in your story today?", target:"A3_OPEN" },
+
+  // AXIS 3
+  { id:"A3_OPEN", type:"question", axis:3, text:"When you think about today's biggest challenge — who came to mind first?",
+    options:["Just me — it was mine to solve","My team — we were all navigating it together","A specific colleague who had a harder time than me","The customer or end user we're all serving"] },
+  { id:"A3_D1", type:"decision", rules:[
+    { match:["Just me — it was mine to solve"], src:"A3_OPEN", target:"A3_Q1_SELF" },
+    { match:["My team — we were all navigating it together"], src:"A3_OPEN", target:"A3_Q1_TEAM" },
+    { match:["A specific colleague who had a harder time than me","The customer or end user we're all serving"], src:"A3_OPEN", target:"A3_Q1_OTHER" }
+  ]},
+  { id:"A3_Q1_SELF", type:"question", axis:3, text:"Focusing on yourself is sometimes exactly right. But today — did anyone around you carry something you didn't notice until now?",
+    options:["Yes — someone was struggling and I was too in my head to help","Yes — someone quietly picked up slack I didn't even know existed","Maybe — I'm realizing I don't know how today was for my team","No — I was aware of others and still needed to focus on my part"],
+    signal:"axis3:self" },
+  { id:"A3_Q1_TEAM", type:"question", axis:3, text:"You thought of the team first. Was there a specific person in that group who was carrying more weight than the rest?",
+    options:["Yes — and I checked in with them","Yes — but I didn't have the bandwidth to do anything about it","No — it felt shared fairly evenly","I'm not sure — I didn't look closely enough"],
+    signal:"axis3:team" },
+  { id:"A3_Q1_OTHER", type:"question", axis:3, text:"You thought of someone else first — that's not nothing. Did you do anything today that made their experience even slightly better?",
+    options:["Yes — something small but intentional","Yes — something that took real effort","No — I noticed but didn't act","I wanted to, but wasn't sure how"],
+    signal:"axis3:altrocentric" },
+  { id:"A3_D2_SELF", type:"decision", rules:[
+    { match:["Yes — someone was struggling and I was too in my head to help","Yes — someone quietly picked up slack I didn't even know existed","Maybe — I'm realizing I don't know how today was for my team"], src:"A3_Q1_SELF", target:"A3_R_SELF_EXPAND" },
+    { match:["No — I was aware of others and still needed to focus on my part"], src:"A3_Q1_SELF", target:"A3_R_SELF_OK" }
+  ]},
+  { id:"A3_D2_TEAM", type:"decision", rules:[
+    { match:["Yes — and I checked in with them"], src:"A3_Q1_TEAM", target:"A3_R_TEAM_ACTIVE" },
+    { match:["Yes — but I didn't have the bandwidth to do anything about it","No — it felt shared fairly evenly","I'm not sure — I didn't look closely enough"], src:"A3_Q1_TEAM", target:"A3_R_TEAM_PASSIVE" }
+  ]},
+  { id:"A3_D2_OTHER", type:"decision", rules:[
+    { match:["Yes — something small but intentional","Yes — something that took real effort"], src:"A3_Q1_OTHER", target:"A3_R_OTHER_ACT" },
+    { match:["No — I noticed but didn't act","I wanted to, but wasn't sure how"], src:"A3_Q1_OTHER", target:"A3_R_OTHER_NOTICE" }
+  ]},
+  { id:"A3_R_SELF_EXPAND", type:"reflection", axis:3, signal:"axis3:self",
+    text:"You've just done something worth noting: you zoomed out.\n\nYou started by saying today was about you — and now you're seeing someone else who was in it too.\n\nThat's perspective-taking happening in real time. It doesn't erase your struggle. It just makes the frame a little bigger.", target:"SUMMARY" },
+  { id:"A3_R_SELF_OK", type:"reflection", axis:3, signal:"axis3:self",
+    text:"Sometimes deep focus is the right call. Knowing when to go narrow is a skill.\n\nTomorrow, just ask once: is there someone around me carrying something I haven't seen yet?", target:"SUMMARY" },
+  { id:"A3_R_TEAM_ACTIVE", type:"reflection", axis:3, signal:"axis3:altrocentric",
+    text:"You saw someone carrying more — and you checked in.\n\nThat's not a small thing. It's the kind of gesture that doesn't show up in any report, but it shapes how safe a team feels.\n\nMaslow called this self-transcendence: your wellbeing expanding to include others'. You practiced it today.", target:"SUMMARY" },
+  { id:"A3_R_TEAM_PASSIVE", type:"reflection", axis:3, signal:"axis3:team",
+    text:"You thought of the team — which means you were paying attention. Not acting on it is different from not seeing it.\n\nTomorrow: if you notice someone carrying more, what's the smallest thing you could do or say?\n\nIt doesn't have to be big to matter.", target:"SUMMARY" },
+  { id:"A3_R_OTHER_ACT", type:"reflection", axis:3, signal:"axis3:altrocentric",
+    text:"You noticed someone outside your immediate concern and did something about it.\n\nThat's altrocentrism — not as ideology, but as a quiet habit. Batson's research shows this is learnable: the more you practice seeing another's experience fully, the more it becomes reflex.\n\nYou built that reflex a little today.", target:"SUMMARY" },
+  { id:"A3_R_OTHER_NOTICE", type:"reflection", axis:3, signal:"axis3:team",
+    text:"You noticed — and noticing is the prerequisite for everything else.\n\nThe gap between noticing and acting is usually not capability; it's habit.\n\nWhat's one specific thing you could have said or done? Naming it now makes it more likely you'll do it next time.", target:"SUMMARY" },
+
+  { id:"SUMMARY", type:"summary" },
+  { id:"END", type:"end" }
+];
+
+// ─── ENGINE ───────────────────────────────────────────────────────────────────
+const nodeMap = {};
+TREE.forEach(n => nodeMap[n.id] = n);
+
+const state = {
+  answers: {},      // nodeId -> answer string
+  signals: { axis1:{internal:0,external:0}, axis2:{contribution:0,entitlement:0}, axis3:{altrocentric:0,team:0,self:0} },
+  currentId: "START",
+  step: 0,
+  totalQuestions: TREE.filter(n=>n.type==="question").length
+};
+
+function applySignal(sig) {
+  if (!sig) return;
+  const [ax, pole] = sig.split(":");
+  if (state.signals[ax] && pole in state.signals[ax]) state.signals[ax][pole]++;
+}
+
+function interpolate(text) {
+  return text.replace(/\{(\w+)\}/g, (_, key) => state.answers[key] ? `"${state.answers[key]}"` : "");
+}
+
+function resolveDecision(node) {
+  for (const rule of node.rules) {
+    const srcAnswer = state.answers[rule.src];
+    if (!srcAnswer) continue;
+    if (rule.match[0] === "*" || rule.match.includes(srcAnswer)) return rule.target;
+  }
+  return null;
+}
+
+function getNextId(node) {
+  if (node.target) return node.target;
+  // Find the decision node that has this node's id as a rule's src is complex;
+  // instead we chain linearly via order in TREE after decisions
+  const idx = TREE.findIndex(n => n.id === node.id);
+  if (idx < TREE.length - 1) return TREE[idx+1].id;
+  return null;
+}
+
+function advance() {
+  let n = nodeMap[state.currentId];
+  // skip decision nodes automatically
+  while (n && n.type === "decision") {
+    const next = resolveDecision(n);
+    if (!next) break;
+    state.currentId = next;
+    n = nodeMap[state.currentId];
+  }
+  render(n);
+}
+
+function goTo(id) {
+  state.currentId = id;
+  advance();
+}
+
+// ─── AXIS SUMMARY HELPERS ─────────────────────────────────────────────────────
+function axisSummary() {
+  const a1 = state.signals.axis1;
+  const a2 = state.signals.axis2;
+  const a3 = state.signals.axis3;
+
+  const ax1dom = a1.internal >= a1.external ? "toward agency" : "toward circumstance";
+  const ax1txt = a1.internal >= a1.external
+    ? "You saw your choices even when the day was hard. That's the muscle."
+    : "The day pulled you outward. That happens. But somewhere in it was a moment that was yours.";
+
+  const ax2dom = a2.contribution >= a2.entitlement ? "toward contribution" : "toward expectation";
+  const ax2txt = a2.contribution >= a2.entitlement
+    ? "You gave something today. That adds up."
+    : "Today the ledger felt open. Tomorrow, try closing it by giving first.";
+
+  const a3max = Math.max(a3.altrocentric, a3.team, a3.self);
+  const ax3dom = a3.altrocentric === a3max ? "outward" : a3.self === a3max ? "inward" : "toward the team";
+  const ax3txt = a3.altrocentric === a3max
+    ? "You made room for someone else's experience. That's rare."
+    : a3.self === a3max
+    ? "Today was about you. Sometimes that's the right answer. Tomorrow, look sideways."
+    : "You thought of the collective. That matters more than it feels.";
+
+  return { ax1dom, ax1txt, ax2dom, ax2txt, ax3dom, ax3txt };
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+const badge = document.getElementById("node-type-badge");
+const textEl = document.getElementById("node-text");
+const optsEl = document.getElementById("options");
+const contBtn = document.getElementById("continue-btn");
+const summaryEl = document.getElementById("summary-section");
+const endEl = document.getElementById("end-screen");
+const progressEl = document.getElementById("progress-text");
+const pips = [document.getElementById("pip0"), document.getElementById("pip1"), document.getElementById("pip2")];
+
+function updatePips(axis) {
+  pips.forEach((p, i) => {
+    p.classList.remove("active","done");
+    if (axis === undefined) return;
+    if (i < axis - 1) p.classList.add("done");
+    else if (i === axis - 1) p.classList.add("active");
+  });
+}
+
+function render(node) {
+  if (!node) return;
+  summaryEl.style.display = "none";
+  endEl.style.display = "none";
+  optsEl.innerHTML = "";
+  contBtn.style.display = "none";
+  textEl.classList.remove("fade-in");
+  void textEl.offsetWidth; // reflow
+  textEl.classList.add("fade-in");
+
+  updatePips(node.axis);
+  if (node.type === "summary") { renderSummary(); return; }
+  if (node.type === "end") { renderEnd(); return; }
+
+  const badges = { start:"Welcome", question:"Question", reflection:"Reflection", bridge:"", summary:"Summary" };
+  badge.textContent = badges[node.type] || "";
+
+  const qCount = TREE.filter(n => n.type === "question" && state.answers[n.id] !== undefined).length;
+  progressEl.textContent = node.type === "question"
+    ? `Question ${qCount + 1} of ${state.totalQuestions}` : "";
+
+  textEl.innerHTML = interpolate(node.text || "").replace(/"([^"]+)"/g, '<span class="highlight">"$1"</span>');
+
+  if (node.type === "question") {
+    node.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "opt-btn";
+      btn.textContent = opt;
+      btn.onclick = () => {
+        document.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        state.answers[node.id] = opt;
+        if (node.signal) applySignal(node.signal);
+        contBtn.style.display = "block";
+        contBtn.onclick = () => {
+          // find the next decision or next node
+          const idx = TREE.findIndex(n => n.id === node.id);
+          const nxt = TREE[idx + 1];
+          if (nxt) goTo(nxt.id);
+        };
+      };
+      optsEl.appendChild(btn);
+    });
+  } else if (["reflection","bridge","start"].includes(node.type)) {
+    if (node.signal) applySignal(node.signal);
+    contBtn.style.display = "block";
+    contBtn.textContent = node.type === "bridge" ? "Continue →" : "Continue";
+    contBtn.onclick = () => goTo(node.target || getNextId(node));
+  }
+}
+
+function renderSummary() {
+  const { ax1dom, ax1txt, ax2dom, ax2txt, ax3dom, ax3txt } = axisSummary();
+  const weatherAnswer = state.answers["A1_OPEN"] || "today";
+  badge.textContent = "Your Reflection";
+  textEl.innerHTML = `You described today as <span class="highlight">"${weatherAnswer}"</span>.`;
+  progressEl.textContent = "";
+
+  summaryEl.style.display = "block";
+  summaryEl.innerHTML = `
+    <div class="summary-axis">
+      <h3>Axis 1 — Agency</h3>
+      <p>You leaned <span class="dominant">${ax1dom}</span>. ${ax1txt}</p>
+    </div>
+    <div class="summary-axis">
+      <h3>Axis 2 — Contribution</h3>
+      <p>You leaned <span class="dominant">${ax2dom}</span>. ${ax2txt}</p>
+    </div>
+    <div class="summary-axis">
+      <h3>Axis 3 — Perspective</h3>
+      <p>You leaned <span class="dominant">${ax3dom}</span>. ${ax3txt}</p>
+    </div>
+    <div class="questions-tomorrow">
+      <h3>Three questions for tomorrow</h3>
+      <ul>
+        <li>What's one choice you'll make before noon?</li>
+        <li>What's one thing you'll give without being asked?</li>
+        <li>Who around you might need something you haven't offered yet?</li>
+      </ul>
+    </div>`;
+
+  contBtn.style.display = "block";
+  contBtn.textContent = "Close the day →";
+  contBtn.onclick = () => goTo("END");
+  updatePips(4); // all done
+  pips.forEach(p => { p.classList.remove("active"); p.classList.add("done"); });
+}
+
+function renderEnd() {
+  badge.textContent = "";
+  textEl.textContent = "";
+  summaryEl.style.display = "none";
+  contBtn.style.display = "none";
+  endEl.style.display = "block";
+  progressEl.textContent = "";
+  pips.forEach(p => { p.classList.remove("active"); p.classList.add("done"); });
+}
+
+document.getElementById("restart-btn").onclick = () => {
+  Object.assign(state, {
+    answers: {}, currentId: "START", step: 0,
+    signals: { axis1:{internal:0,external:0}, axis2:{contribution:0,entitlement:0}, axis3:{altrocentric:0,team:0,self:0} }
+  });
+  advance();
+};
+
+// Boot
+advance();
+</script>
+</body>
+</html>
